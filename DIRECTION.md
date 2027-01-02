@@ -1,27 +1,31 @@
 # Local-first Durable Job Queue development plan
 
-Make worker failure and redelivery easy to understand with a single SQLite file. Document what the application must do to make side effects idempotent.
+Make worker failure and redelivery easy to understand with one SQLite file.
+Document the application rules for idempotent side effects.
 
 **Design reference** · [River](https://riverqueue.com/docs/reliable-workers)
 
-These are proposed milestones. Each stage includes a check that demonstrates the result.
+The [roadmap](ROADMAP.md) records status, acceptance criteria, and verification commands.
 
-## Next · Recovery demonstration
+## Complete · Recovery demonstration
 
-Run two workers, terminate one after a simulated effect and show the lease transfer in the event log.
+Two worker instances now demonstrate lease transfer after a simulated effect.
 
-**Acceptance check** · Prove a stale token cannot acknowledge work and a deduplicated fixture records one external effect despite two attempts.
+The demo rejects the stale token and records one fake destination effect across two attempts.
 
-## Then · Operator view
+## Next · Operator view
 
-Explain retries and dead letters with lease owner, next attempt and a filtered timeline.
+Explain retries and dead letters with lease owner, next attempt, and filtered timelines.
 
-**Acceptance check** · Exercise a retry storm and a poison job. Check dashboard counts against SQL and verify that payloads are hidden by default.
+**Acceptance check** · Exercise a retry storm and a poison job.
+Match dashboard counts against SQL.
+Hide payloads by default.
 
 ## Later · Capacity guide
 
-Measure queue latency and SQLite contention as worker count rises on a shared local disk.
+Measure queue latency and SQLite contention as worker count rises on one local disk.
 
-**Acceptance check** · Report repeated runs, busy retries, throughput and p95 wait. Document the saturation point on the tested host only.
+**Acceptance check** · Report repeated runs, busy retries, throughput, and p95 wait.
+Document the tested host's saturation point.
 
 [Back to the README](README.md)

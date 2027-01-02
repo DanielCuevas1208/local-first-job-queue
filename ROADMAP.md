@@ -1,6 +1,6 @@
 # Roadmap
 
-This roadmap records completed releases, the current slice, and bounded follow-up work.
+This roadmap records completed releases and bounded follow-up work.
 
 ## Completed releases
 
@@ -46,8 +46,6 @@ Outcome: Lease renewal and fencing tokens protect long-running handlers from sta
 
 Verification: `go test ./internal/queue ./internal/worker -run 'Test.*Lease|Test.*Renew'`
 
-## Current release
-
 ### `history-verification` — complete
 
 User-visible outcome: Operators can verify an exported history archive without opening the live queue.
@@ -63,16 +61,57 @@ Acceptance criteria:
 - [x] Prove live database state remains unchanged during verification.
 - [x] Show verification evidence in the deterministic demo.
 
-Verification commands:
+Verification: `go test ./internal/archive ./internal/cli -run 'TestVerify'`
 
-```text
-go test ./internal/archive ./internal/cli -run 'TestVerify'
-go run . demo -run 3s
-```
+### `recovery-demonstration` — complete
 
-Evidence: The verifier tests pass, and the demo reports `live queue unchanged: true`.
+User-visible outcome: Operators can see lease transfer, stale-token rejection, and effect deduplication after a worker crash.
+
+Bounded deliverable: Add a deterministic two-worker scenario with a cooperating fake destination and event-log evidence.
+
+Acceptance criteria:
+
+- [x] Run two worker instances against one SQLite file.
+- [x] Terminate the first worker after a simulated effect.
+- [x] Recover the expired lease with the second worker.
+- [x] Reject the stale token during acknowledgement.
+- [x] Record one destination effect across two attempts.
+- [x] Print the transfer timeline in the deterministic demo.
+
+Verification: `go test ./internal/recovery ./internal/fixture -run 'Test'`
 
 ## Planned follow-up
+
+### `operator-view` — planned
+
+User-visible outcome: Operators can explain retries and dead letters without exposing payloads by default.
+
+Bounded deliverable: Add lease owner, next attempt, filtered timelines, retry-storm counts, and poison-job counts to the dashboard.
+
+Acceptance criteria:
+
+- [ ] Explain retries and dead letters with lease owner and next attempt.
+- [ ] Show a filtered timeline for one job.
+- [ ] Exercise a retry storm and a poison job.
+- [ ] Match dashboard counts against SQL queries.
+- [ ] Hide payloads by default.
+
+Verification command: `go test ./internal/web ./internal/cli -run 'Test.*Operator|Test.*Dashboard'`
+
+### `capacity-guide` — planned
+
+User-visible outcome: Operators can estimate local queue limits from repeated measurements on one host.
+
+Bounded deliverable: Add a reproducible capacity command and document queue latency, busy retries, throughput, and p95 wait.
+
+Acceptance criteria:
+
+- [ ] Measure queue latency as worker count rises.
+- [ ] Report SQLite busy retries and throughput.
+- [ ] Report p95 wait across repeated runs.
+- [ ] Document the saturation point on the tested host only.
+
+Verification command: `go run . capacity -db queue.db -workers 1,2,4`
 
 ### `workflow-dependencies` — planned
 
