@@ -27,6 +27,7 @@ The queue separates durable state from worker execution.
 - `internal/cli` renders commands, snapshots, history, archives, and the demo.
 - `internal/metrics` renders queue state in the Prometheus text format.
 - `internal/fixture` provides repeatable sample workloads.
+- `internal/recovery` runs the two-worker crash-recovery showcase.
 - `internal/archive` verifies exported histories in memory.
 - `internal/web` serves a browser dashboard, requeue action, and small JSON API.
 
@@ -284,6 +285,10 @@ A recovered job gets a new token.
 
 An old worker cannot extend or finish the new lease.
 
+The demo repeats one simulated destination effect after recovery.
+
+The cooperating destination returns one receipt for both attempts.
+
 Each successful renewal appends a `lease_renewed` event with its new deadline.
 
 ### Priority dispatch
@@ -345,6 +350,14 @@ Startup recovery finds leases past their deadlines.
 Recovery consumes an attempt and records a `recovered` event.
 
 A recovered job with no attempts left enters the dead-letter queue.
+
+The recovery demo starts two worker instances on one temporary file.
+
+The first worker terminates after its simulated effect.
+
+The second worker recovers the lease and reuses the destination receipt.
+
+The first worker's token cannot acknowledge the recovered job.
 
 ### Horizontal scaling
 
@@ -577,6 +590,14 @@ operator requeues the dead-lettered job with a corrected payload.
 starting worker again; it will process the requeued job.
 
 queue drained before the run deadline.
+
+Recovery demonstration
+----------------------
+  worker A applied receipt-001, then terminated before acknowledgement.
+  worker B recovered the lease and reused receipt-001 (deduplicated=true).
+  event log: enqueued -> leased -> recovered -> leased -> acknowledged
+  stale token acknowledgement: rejected (complete job: lease lost)
+  external effects recorded: 1
 
 Lease renewal
 -------------

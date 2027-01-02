@@ -27,6 +27,8 @@ Thumbs.db
 
 # Temp files
 /tmp/
+coverage
+coverage.out
 
 # Local verification cache
 .gocache/

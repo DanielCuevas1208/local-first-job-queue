@@ -16,6 +16,7 @@ import (
 	"github.com/local-first-job-queue/internal/fault"
 	"github.com/local-first-job-queue/internal/metrics"
 	"github.com/local-first-job-queue/internal/queue"
+	"github.com/local-first-job-queue/internal/recovery"
 	"github.com/local-first-job-queue/internal/worker"
 )
 
@@ -30,6 +31,7 @@ import (
 //   - a job that panics on the first attempt and succeeds on the second,
 //   - a job that a previous worker leased and abandoned, to show crash
 //     recovery on the next worker start.
+//   - two worker instances that repeat one external effect after a crash.
 //
 // After the first worker run, the demo requeues the dead-lettered job with a
 // corrected payload and runs the worker again. The requeued job completes, so
@@ -198,6 +200,9 @@ func Demo(args []string) error {
 		fmt.Println("reached the run deadline before the queue drained.")
 	}
 
+	if err := showRecoveryDemonstration(*kind); err != nil {
+		return err
+	}
 	if err := showLeaseRenewal(*kind); err != nil {
 		return err
 	}
@@ -233,6 +238,30 @@ func Demo(args []string) error {
 	fmt.Printf("requeue a dead letter with: jobqueue requeue <id> -db %q\n", path)
 	fmt.Printf("prune old jobs with: jobqueue prune -age 168h -db %q\n", path)
 	fmt.Printf("view it in a browser with: jobqueue web -db %q\n", path)
+	return nil
+}
+
+// showRecoveryDemonstration prints the two-worker crash scenario. The recovery
+// package owns the orchestration so the CLI and its integration test share the
+// same deterministic evidence.
+func showRecoveryDemonstration(kind string) error {
+	result, err := recovery.Run(kind)
+	if err != nil {
+		return fmt.Errorf("run recovery demonstration: %w", err)
+	}
+
+	types := make([]string, 0, len(result.Events))
+	for _, event := range result.Events {
+		types = append(types, string(event.EventType))
+	}
+
+	fmt.Println("\nRecovery demonstration")
+	fmt.Println("----------------------")
+	fmt.Printf("  worker A applied %s, then terminated before acknowledgement.\n", result.FirstReceipt.ReceiptID)
+	fmt.Printf("  worker B recovered the lease and reused %s (deduplicated=%t).\n", result.SecondReceipt.ReceiptID, result.SecondAttemptDeduplicated)
+	fmt.Printf("  event log: %s\n", strings.Join(types, " -> "))
+	fmt.Printf("  stale token acknowledgement: rejected (%v)\n", result.StaleAcknowledgeError)
+	fmt.Printf("  external effects recorded: %d\n", result.EffectCount)
 	return nil
 }
 
